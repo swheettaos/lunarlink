@@ -5,6 +5,14 @@ changes the core needs a game restart; modules and hot plugins always update in 
 
 ## 1.5.0
 
+- **Moon Sweepers 1.1.2's new systems in the API**, in three new groups:
+  - Storage: `GET /silos` (what each silo holds, slot by slot, what it sends out, why it's waiting) with `POST /silos/set`
+    (hold, output), and `GET /sorters` (each output's port and filter, what it's stuck on) with `POST /sorters/set`.
+  - Machines: `GET /machines` (recipe, on/off, progress, status, belt speed, last minute's output) with
+    `POST /machines/set` (off, recipe), and `GET /machines/recipes`.
+  - Progress: `GET /research` (the project running, seconds left, queue, banked goods), `GET /phases` (the second phase,
+    each player's step) and `GET /recovery` (recovery boxes waiting).
+  - `/belts` gives each belt's own speed, and `/power` each grid's poles, stations and whether it has a source.
 - **Moon Sweepers 1.1.2.** The update renamed or reshaped game code LunarLink uses: catchers' "full" (`/catchers`,
   `/base/health`), removing structures (the game now asks who removes them), the belt speed in `/specs` (belts have their
   own speeds now; this is the game's standard one) and the Perf module's power linking. LunarLink 1.5.0 needs 1.1.2 or

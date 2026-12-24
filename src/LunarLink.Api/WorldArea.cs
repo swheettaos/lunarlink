@@ -14,7 +14,7 @@ namespace LunarLink
             Api.Get("/structures",
                 "Every structure: id, kind, pos, rotation, support. ?x=&y=&z=&r= within r m of a point; ?kind=1,2; ?since=<id> " +
                     "only newer", r => Structures(Api.World, r));
-            Api.Get("/belts", "Every belt piece: id, start/end points and directions, length", r => Belts(Api.World));
+            Api.Get("/belts", "Every belt piece: id, start/end points and directions, length, speed", r => Belts(Api.World));
             Api.Get("/stations", "The stations: index, name, pos, intake sockets", r => Stations(Api.World));
             Api.Get("/stations/shape", "?index= : every collider of a station as the 8 corners of its box", r => StationShape(Api.World, r));
             Api.Get("/stations/footprint", "?index=&step= : where a station's building really is (rays down onto its colliders)",
@@ -90,6 +90,7 @@ namespace LunarLink
                 o.Obj().Num("id", b.id).Vec("start", b.start).Vec("startDir", b.startDirection).Vec("end", b.end).Vec("endDir", b.endDirection);
                 var path = w.BeltPathOf(b.id);
                 if (path != null) o.Num("length", path.Length);
+                try { o.Num("speed", w.BeltSpeedOf(b.id)); } catch (System.Exception caught) { Quiet.Note(caught); }   // m/s; each belt its own since 1.1.2
                 o.End();
             }
             return o.ToString();

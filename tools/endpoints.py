@@ -9,7 +9,7 @@ Run after changing a route or its details:  python3 tools/endpoints.py"""
 import json, os, re, sys, tomllib
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 read = lambda *p: open(os.path.join(ROOT, *p)).read()
-AREAS = ["World", "Base", "Build", "Player", "Game", "Host", "Dev", "Help"]
+AREAS = ["World", "Base", "Build", "Player", "Game", "Host", "Dev", "Help", "Storage", "Machines", "Progress"]
 
 def routes(text):
     out = []

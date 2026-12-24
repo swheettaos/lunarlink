@@ -11,7 +11,7 @@ namespace LunarLink
         {
             Api.Get("/production", "Every production machine: cycles, progress, power, status, stored dust/sand/stone per slot", r => Production(Api.World));
             Api.Get("/catchers", "Every capsule catcher: kg stored, full, and whether its outlet works", r => Catchers(Api.World));
-            Api.Get("/power", "The solar grids: supply, demand, use, satisfaction, battery charge; and the panel types", r => Power(Api.World));
+            Api.Get("/power", "The power grids: panels, machines, poles, stations, supply, demand, use, satisfaction, battery charge; and the panel types", r => Power(Api.World));
             Api.Get("/base/health",
                 "?x=&y=&z=&r=100 : is a base working - machines the game says are stuck (and why), catchers with a dead " +
                     "outlet, robots docked here not cleaning, and power grids short anywhere; idle machines are only counted",
@@ -116,7 +116,8 @@ namespace LunarLink
             foreach (var kv in w.powerGrids)
             {
                 var g = kv.Value;
-                o.Obj().Num("id", g.id).Num("panels", g.panels).Num("machines", g.machines).Num("supplyKw", g.supplyKw).Num("demandKw", g.demandKw)
+                o.Obj().Num("id", g.id).Num("panels", g.panels).Num("machines", g.machines).Num("poles", g.poles).Num("stations", g.stations)
+                 .Bool("hasSource", g.HasSource).Num("supplyKw", g.supplyKw).Num("demandKw", g.demandKw)
                  .Num("usedKw", g.usedKw).Num("peakKw", g.peakKw).Num("satisfaction", g.satisfaction).Num("storedKwh",
                      g.storedKwh).Num("capacityKwh", g.capacityKwh).End();
             }
