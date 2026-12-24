@@ -3,6 +3,24 @@
 Each release's section is its notes on the GitHub releases page (`tools/release.sh` copies it there). Only a release that
 changes the core needs a game restart; modules and hot plugins always update in place.
 
+## Unreleased
+
+- **Checked against the game's patch notes for 1.0.7 to 1.1.2:**
+  - `GET /game/mode`: play mode (Normal, Grind, Creative), difficulty and its price multiplier, moon size.
+  - `GET /belts/marks`: the eight belt Marks (speed, capsules a minute, price per metre, unlocked or not); `/belts`
+    gives each belt's Mark.
+  - `/machines/recipes` and `/specs` cover every machine kind from the game's catalogue, built or not (crusher,
+    furnace, forming press), with what each recipe takes and makes.
+  - `GET /research/projects`: every research project, its needs, goods, time, unlocks and whether it's done.
+  - Power for planning: `/power` gives every solar panel kind as 1.1 runs it (peak kW), the battery station (20 kWh)
+    and the power pole (34 m reach); in `/power/nodes` batteries are their own role and each node gives its cable
+    socket. The panel lookup is called through its native pointer with a plain buffer: the game writes a struct there,
+    and through the interop wrapper it overwrote memory and crashed the game.
+- **Fixed:** cargo names in `/silos`, `/research` and recipes failed whenever goods were present (the game's cargo is a
+  byte).
+- **`POST /recovery/remove`** (`?ids=` or `?all=1`): recovery boxes gone, their goods with them. Since Moon Sweepers 1.1.2 a
+  removed machine's or robot's goods go into recovery boxes instead of loose capsules: a big teardown leaves hundreds.
+
 ## 1.5.0
 
 - **Moon Sweepers 1.1.2's new systems in the API**, in three new groups:

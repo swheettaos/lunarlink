@@ -12,7 +12,7 @@ namespace LunarLink
         internal static void Start()
         {
             Api.Get("/machines", "?id= : every production machine (or one): its recipe and on/off setting, progress, belt speed and its last minute's output", r => Machines(Api.World, r));
-            Api.Get("/machines/recipes", "The recipes each kind of machine can run: name and seconds, by kind", r => Recipes(Api.World));
+            Api.Get("/machines/recipes", "Every machine kind's recipes from the game's catalogue: what each takes and makes, and seconds per cycle", r => Recipes(Api.World));
             Api.Get("/machines/history", "?id=&buckets=60 : a machine's meter: its condition and rate, and its recent buckets (kg made against what it could have, seconds producing, starved, blocked, unpowered, off)", r => History(Api.World, r));
             Api.Post("/machines/set", "?id=&off=0|1&recipe= : switch a machine off or on, or change its recipe (its number in /machines/recipes)", r => SetMachine(Api.World, r));
         }
@@ -44,19 +44,47 @@ namespace LunarLink
         }
 
         // every kind's recipes, from the first machine of that kind
+        // every machine kind the game defines, found once from the defined kinds (WorldArea.DefinedKinds)
+        static System.Collections.Generic.List<int> kinds;
+        internal static System.Collections.Generic.List<int> Kinds(MoonWorld w)
+        {
+            if (kinds != null) return kinds;
+            var list = new System.Collections.Generic.List<int>();
+            foreach (var k in WorldArea.DefinedKinds(w)) try { if (MoonWorld.IsProcessor(k)) list.Add(k); } catch (Exception caught) { Quiet.Note(caught); }
+            return kinds = list;
+        }
+
+        // A recipe's goods are boxed (MoonCargo, double) tuples, whose fields the interop wrapper reads from the wrong place
+        // ("#16, 0 kg"): read the unboxed struct itself, the cargo byte first and the kg 8 bytes in.
+        static void Goods(JsonOut o, string name, Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<Il2CppSystem.ValueTuple<MoonCargo, double>> list)
+        {
+            o.Arr(name);
+            for (int i = 0; list != null && i < list.Length; i++)
+            {
+                var g = list[i]; if (g == null) continue;
+                var raw = Il2CppInterop.Runtime.IL2CPP.il2cpp_object_unbox(g.Pointer);
+                byte cargo = System.Runtime.InteropServices.Marshal.ReadByte(raw);
+                double kg = BitConverter.Int64BitsToDouble(System.Runtime.InteropServices.Marshal.ReadInt64(raw + 8));
+                o.Obj().Str("cargo", StorageArea.Cargo(cargo)).Num("kg", kg).End();
+            }
+            o.End();
+        }
+
+        // every machine kind's recipes from the game's catalogue (built or not): what each takes and makes, and how long
         static string Recipes(MoonWorld w)
         {
-            var seen = new System.Collections.Generic.HashSet<int>();
             var o = new JsonOut().Arr();
-            foreach (var kv in w.production)
+            foreach (var kind in Kinds(w))
             {
-                var p = kv.Value; if (p?.processor == null || !seen.Add(p.Kind)) continue;
-                o.Obj().Num("kind", p.Kind).Str("name", p.processor.name).Arr("recipes");
-                var recipes = p.processor.Recipes;
+                var spec = MoonWorld.Processor(kind); if (spec == null) continue;
+                o.Obj().Num("kind", kind).Str("name", spec.name).Num("runningKw", spec.runningKw).Arr("recipes");
+                var recipes = spec.Recipes;
                 for (int i = 0; recipes != null && i < recipes.Length; i++)
                 {
                     var r = recipes[i]; if (r == null) { o.Null(null); continue; }
-                    o.Obj().Num("recipe", i).Str("name", r.name).Num("seconds", r.seconds).End();
+                    o.Obj().Num("recipe", i).Str("name", r.name).Num("seconds", r.seconds);
+                    Goods(o, "takes", r.takes); Goods(o, "makes", r.makes);
+                    o.End();
                 }
                 o.End().End();
             }

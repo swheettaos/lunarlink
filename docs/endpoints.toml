@@ -37,7 +37,7 @@ notes = [
 ]
 
 ["/belts"]
-about = "Every belt piece: id, start and end points with their directions, length and speed (m/s; each belt has its own since Moon Sweepers 1.1.2)."
+about = "Every belt piece: id, start and end points with their directions, length, speed (m/s), Mark (0-7: Mk 1 to Mk 8, Moon Sweepers 1.1) and whether it's a rail."
 use = "Every belt with its ends and directions: for mapping a base's lines, finding a belt to extend or remove, or checking a script's belts."
 example = "GET /belts"
 answer = '''
@@ -1323,8 +1323,8 @@ errors = [
 ]
 
 ["/power"]
-about = "The solar panel types, and every power grid: panels, machines, poles, stations, whether it has a source, supply, demand, use, satisfaction and battery charge."
-use = "Check each solar grid has enough supply for its machines, and how much battery is left for the night."
+about = "Power as Moon Sweepers 1.1 runs it: every solar panel kind (catalogue: peak kW; since 1.1 panels have no battery or range of their own), the battery station (its kind and kWh) and the power pole (its kind and how far it connects), and every power grid: panels, machines, poles, stations, whether it has a source, supply, demand, use, satisfaction and battery charge (since 1.1.2 a grid's batteries share one balance). `panels` keeps the three original panel types as they were before 1.1."
+use = "Plan a base's power before building it (each panel's output, a battery's kWh, a pole's reach), then check each grid has enough supply for its machines and battery for the night."
 example = "GET /power"
 answer = '''
 {
@@ -1348,35 +1348,46 @@ answer = '''
    "range": 34
   }
  },
- "grids": [
+ "catalogue": [
   {
-   "id": 44430,
-   "panels": 108,
-   "machines": 48,
-   "poles": 0,
-   "stations": 0,
-   "hasSource": true,
-   "supplyKw": 1655.03,
-   "demandKw": 736,
-   "usedKw": 736,
-   "peakKw": 1728,
-   "satisfaction": 1,
-   "storedKwh": 578.631,
-   "capacityKwh": 1080
+   "kind": 93,
+   "name": "Solar post",
+   "type": "panel",
+   "peakKw": 3,
+   "batteryKwh": 0,
+   "range": 0,
+   "tracker": true
   },
   {
-   "id": 44946,
-   "panels": 108,
-   "machines": 48,
-   "supplyKw": 1634.172,
-   "demandKw": 736,
-   "usedKw": 736,
-   "peakKw": 1728,
-   "satisfaction": 1,
-   "storedKwh": 299.045,
-   "capacityKwh": 1080
+   "kind": 94,
+   "name": "Solar twin",
+   "type": "panel",
+   "peakKw": 7.5,
+   "batteryKwh": 0,
+   "range": 0,
+   "tracker": true
+  },
+  {
+   "kind": 95,
+   "name": "Solar tracker",
+   "type": "panel",
+   "peakKw": 16,
+   "batteryKwh": 0,
+   "range": 0,
+   "tracker": true
   }
- ]
+ ],
+ "battery": {
+  "kind": 215,
+  "name": "Battery station",
+  "kwh": 20
+ },
+ "pole": {
+  "kind": 214,
+  "name": "Power pole",
+  "range": 34
+ },
+ "grids": []
 }
 '''
 notes = [
@@ -1479,7 +1490,7 @@ notes = [
 ]
 
 ["/specs"]
-about = "Machine recipes and belt numbers: batch sizes, cycle times, power, slots, belt speed and spacing."
+about = "Every machine kind the game defines: name, product, power, cycle seconds and slots; the batch sizes; the standard belt speed and spacing (each belt's own speed is in /belts, the Marks in /belts/marks)."
 use = "Machine recipes and belt numbers (batch sizes, cycle times, power, belt speed): for working out how many machines a line needs."
 example = "GET /specs"
 answer = '''
@@ -2163,30 +2174,77 @@ answer = '''
 notes = ["`recipe` is -1 for a machine that has never been given one (it runs its kind's first)."]
 
 ["/machines/recipes"]
-about = "The recipes each kind of machine can run: their numbers (for POST /machines/set), names and seconds per cycle."
+about = "Every machine kind's recipes from the game's catalogue, built or not (Moon Sweepers 1.1's whole chain: pressure chamber, stone press, crusher, furnace, forming press): each recipe's number (for POST /machines/set), name, seconds per cycle, and the goods and kg it takes and makes."
 use = "Look up a recipe's number before changing a machine to it."
 example = "GET /machines/recipes"
 answer = '''
 [
  {
-  "kind": 96,
-  "name": "Pressure chamber",
+  "kind": 194,
+  "name": "Crusher",
+  "runningKw": 15,
   "recipes": [
    {
     "recipe": 0,
-    "name": "DUST INTO SAND",
-    "seconds": 12
+    "name": "Stone gravel into refined stone",
+    "seconds": 8,
+    "takes": [
+     {
+      "cargo": "Gravel",
+      "kg": 2
+     }
+    ],
+    "makes": [
+     {
+      "cargo": "RefinedStone",
+      "kg": 2
+     }
+    ]
+   },
+   {
+    "recipe": 1,
+    "name": "Moon stone into stone gravel",
+    "seconds": 6,
+    "takes": [
+     {
+      "cargo": "Stone",
+      "kg": 2
+     }
+    ],
+    "makes": [
+     {
+      "cargo": "Gravel",
+      "kg": 2
+     }
+    ]
    }
   ]
  },
  {
-  "kind": 97,
-  "name": "Stone press",
+  "kind": 195,
+  "name": "Furnace",
+  "runningKw": 30,
   "recipes": [
    {
     "recipe": 0,
-    "name": "DUST + SAND INTO MOON STONE",
-    "seconds": 6
+    "name": "Sand and stone into lunar glass",
+    "seconds": 10,
+    "takes": [
+     {
+      "cargo": "Sand",
+      "kg": 1
+     },
+     {
+      "cargo": "Stone",
+      "kg": 2
+     }
+    ],
+    "makes": [
+     {
+      "cargo": "LunarGlass",
+      "kg": 2
+     }
+    ]
    }
   ]
  }
@@ -2304,7 +2362,7 @@ answer = '''
 '''
 
 ["/power/nodes"]
-about = "The power network as the game builds it since Moon Sweepers 1.1.2: each grid (its index and anchor), its meter now and in total (generation, consumption, demand, deficit, battery), and every node in it (pole, panel, station or powered machine) with the nodes it's cabled to."
+about = "The power network as the game builds it since Moon Sweepers 1.1: each grid (its index and anchor), its meter now and in total (generation, consumption, demand, deficit, battery), and every node in it (pole, panel, battery, station or powered machine) with a panel's spec, its cable socket and the nodes it's cabled to."
 use = "Map a base's power: which poles connect what, and which grid is short. ?grid= narrows it to one grid."
 params = [["grid", "int", "every grid", "Only this grid's index"]]
 example = "GET /power/nodes"
@@ -2481,3 +2539,114 @@ answer = '''
 }
 '''
 notes = ["Cut to two goals and two team milestones."]
+
+
+["/recovery/remove"]
+about = "Recovery boxes gone, their goods with them: what the game does when a box has been emptied (dropped from the world, and the crew told), without the goods going into anyone's pack. Nobody is paid for them."
+use = "Clear the recovery boxes a teardown leaves: since Moon Sweepers 1.1.2 a removed machine's or robot's goods go into recovery boxes instead of loose capsules, hundreds after a big teardown."
+params = [
+  ["ids", "text", "", "Box ids, comma-separated (GET /recovery)"],
+  ["all", "1", "", "Every recovery box"],
+]
+example = "POST /recovery/remove?ids=1"
+answer = '''
+{"ok": true, "removed": 1, "missing": 0, "kg": 40.4957, "left": 568}
+'''
+errors = ["`ids= (from GET /recovery) or all=1`"]
+
+
+["/game/mode"]
+about = "The world's play mode (Normal: everything for money; Grind: research too; Creative: free building; Legacy: a pre-1.1 world), its difficulty (Relaxed, Standard, Challenging) with the price multiplier and the material and time percentages it sets, the moon's size, whether it's the Creative workshop, and whether research is open."
+use = "Know what the prices mean (Standard doubles them, Challenging quadruples them) and which kind of world a script is in."
+example = "GET /game/mode"
+answer = '''
+{
+ "mode": "Normal",
+ "difficulty": "Standard",
+ "priceMultiplier": 2,
+ "materialPercent": 100,
+ "timePercent": 100,
+ "size": "Normal",
+ "creativeWorkshop": false,
+ "research": true
+}
+'''
+
+["/belts/marks"]
+about = "The belt Marks (Moon Sweepers 1.1: eight speeds): name, label, speed in m/s, capsules a minute, price factor and price per metre at your difficulty, and whether yours is unlocked (and why not)."
+use = "Pick the Mark a line needs: a line that carries 70 capsules a minute needs Mk 3."
+example = "GET /belts/marks"
+answer = '''
+[
+ {
+  "mark": 0,
+  "name": "Mk 1",
+  "label": "Mk 1  \u00b7  30 a minute",
+  "speed": 0.375,
+  "rate": "30 a minute",
+  "priceFactor": 1,
+  "perMinute": 30,
+  "pricePerMetre": 1,
+  "open": true
+ },
+ {
+  "mark": 1,
+  "name": "Mk 2",
+  "label": "Mk 2  \u00b7  60 a minute",
+  "speed": 0.75,
+  "rate": "60 a minute",
+  "priceFactor": 2,
+  "perMinute": 60,
+  "pricePerMetre": 2,
+  "open": true
+ }
+]
+'''
+notes = ["Cut to the first two Marks."]
+
+["/research/projects"]
+about = "Every research project (Moon Sweepers 1.1): id, name, tab, whether it's done, seconds, what it unlocks and what changes, the projects it needs, and the goods and kg it takes."
+use = "Plan research: what each project needs and unlocks, and which are left."
+example = "GET /research/projects"
+answer = '''
+{
+ "done": 0,
+ "projects": [
+  {
+   "id": "brushes",
+   "name": "Brushes",
+   "tab": "Dust",
+   "done": false,
+   "seconds": 30,
+   "unlocks": "tool:hand_brush",
+   "change": "The hand brush at the supply wall.",
+   "needs": [],
+   "goods": [
+    {
+     "cargo": "Dust",
+     "kg": 2
+    }
+   ]
+  },
+  {
+   "id": "brooms",
+   "name": "Brooms",
+   "tab": "Dust",
+   "done": false,
+   "seconds": 60,
+   "unlocks": "tool:angled_edge_brush tool:household_broom node:gear.belt:3 node:clean.depth:1-2 node:clean.reach:1-2",
+   "change": "The Angle Vacuum and the household broom, a fourth quick slot, and deeper, longer-reaching heads.",
+   "needs": [
+    "brushes"
+   ],
+   "goods": [
+    {
+     "cargo": "Dust",
+     "kg": 25
+    }
+   ]
+  }
+ ]
+}
+'''
+notes = ["Cut to two projects."]

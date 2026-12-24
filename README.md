@@ -369,7 +369,8 @@ What's in the world, read only: structures, belts, stations, terrain, capsules, 
 | Endpoint | What it does |
 |---|---|
 | `GET /structures` | Every structure: id, kind, pos, rotation, support. ?x=&y=&z=&r= within r m of a point; ?kind=1,2; ?since=<id> only newer |
-| `GET /belts` | Every belt piece: id, start/end points and directions, length, speed |
+| `GET /belts/marks` | The belt Marks (Moon Sweepers 1.1: eight speeds): name, speed, capsules a minute, price per metre, and whether yours is unlocked |
+| `GET /belts` | Every belt piece: id, start/end points and directions, length, speed and Mark |
 | `GET /stations` | The stations: index, name, pos, intake sockets |
 | `GET /stations/shape` | ?index= : every collider of a station as the 8 corners of its box |
 | `GET /stations/footprint` | ?index=&step= : where a station's building really is (rays down onto its colliders) |
@@ -377,7 +378,7 @@ What's in the world, read only: structures, belts, stations, terrain, capsules, 
 | `GET /canisters` | ?x=&y=&z=&radius= : capsules near a point: cargo, kg, riding, carried; and the totals |
 | `GET /kinds` | Structure kinds standing in the world; ?all=1 every kind the game defines: name, prefab, price, footprint, height, ports |
 | `GET /kit` | The conveyor kit's limits: length, radius, slope, height, price per metre |
-| `GET /specs` | Machine recipes: batch sizes, cycle times, slots, belt speed |
+| `GET /specs` | Every machine kind the game defines: power, cycle time, slots; batch sizes; the standard belt speed |
 | `GET /sun` | The sun: direction, height, lunar day length, clock |
 | `GET /moon` | The cleaned share of the moon, as the map screen shows it |
 | `GET /dust/regions` | Every region not complete: index, centre, dust left, dust it started with |
@@ -391,8 +392,8 @@ Is a base working: production machines, capsule catchers, the solar grids and th
 |---|---|
 | `GET /production` | Every production machine: cycles, progress, power, status, stored dust/sand/stone per slot |
 | `GET /catchers` | Every capsule catcher: kg stored, full, and whether its outlet works |
-| `GET /power` | The power grids: panels, machines, poles, stations, supply, demand, use, satisfaction, battery charge; and the panel types |
-| `GET /power/nodes` | ?grid= : every power node (pole, panel, station or powered machine) by grid, with the nodes each is cabled to, and each grid's meter |
+| `GET /power` | The power grids: panels, machines, poles, stations, supply, demand, use, satisfaction, battery charge; every solar panel kind, the battery and the pole |
+| `GET /power/nodes` | ?grid= : every power node (pole, panel, battery, station or powered machine) by grid, with its cable socket and the nodes it's cabled to, and each grid's meter |
 | `GET /power/history` | ?grid=&points=60 : a grid's recent power readings, oldest first: generation, consumption, demand, deficit, battery |
 | `GET /base/health` | ?x=&y=&z=&r=100 : is a base working - machines the game says are stuck (and why), catchers with a dead outlet, robots docked here not cleaning, and power grids short anywhere; idle machines are only counted |
 | `GET /robots` | Every J.O.O.N.A.S.: the game's robot map (dock, state, kg carried) with the region under it |
@@ -431,11 +432,12 @@ The player and the screen: where the player is and moving them, the observer cam
 
 ### Game (LunarLink.Api)
 
-The session itself: the team's money (read, or changed by the host) and the process's threads.
+The session itself: the team's money (read, or changed by the host), the world's play mode and difficulty (Moon Sweepers 1.1: Normal, Grind or Creative; Relaxed, Standard or Challenging prices) and the process's threads.
 
 | Endpoint | What it does |
 |---|---|
 | `GET /game/money` | The team's money |
+| `GET /game/mode` | The world's play mode (Normal, Grind, Creative or Legacy), difficulty and what it multiplies, moon size and Creative workshop |
 | `POST /game/money/modify` | ?add=<dollars> (may be negative) or ?set=<dollars> : change the team's money (the host only, in a crew game); logged |
 | `GET /debug/threads` | Every thread of the game's process: id, state, CPU seconds, when it started (for a hang) |
 
@@ -491,7 +493,7 @@ Machines (Moon Sweepers 1.1.2): each production machine's recipe and on/off sett
 | Endpoint | What it does |
 |---|---|
 | `GET /machines` | ?id= : every production machine (or one): its recipe and on/off setting, progress, belt speed and its last minute's output |
-| `GET /machines/recipes` | The recipes each kind of machine can run: name and seconds, by kind |
+| `GET /machines/recipes` | Every machine kind's recipes from the game's catalogue: what each takes and makes, and seconds per cycle |
 | `GET /machines/history` | ?id=&buckets=60 : a machine's meter: its condition and rate, and its recent buckets (kg made against what it could have, seconds producing, starved, blocked, unpowered, off) |
 | `POST /machines/set` | ?id=&off=0\|1&recipe= : switch a machine off or on, or change its recipe (its number in /machines/recipes) |
 
@@ -502,9 +504,11 @@ Progress (Moon Sweepers 1.1.2): research (the project running, the queue, the go
 | Endpoint | What it does |
 |---|---|
 | `GET /research` | Research: whether it's open, the project running and seconds left, the queue, goods banked for it, grants |
+| `GET /research/projects` | Every research project (Moon Sweepers 1.1: 47): its tab, the projects it needs, the goods and kg it takes, seconds, what it unlocks, and whether it's done |
 | `GET /phases` | The game's second phase: whether it has started, and each player's step in it |
 | `GET /milestones` | Milestones: each goal's metric, target and your progress, done or not, team or yours, and the team milestones |
 | `GET /recovery` | Recovery boxes waiting to be picked up: where, and the kg in each |
+| `POST /recovery/remove` | ?ids=1,2,3 or ?all=1 : recovery boxes gone, their goods with them (nobody is paid for them) |
 
 ### BepPlugins (LunarLink.Window)
 

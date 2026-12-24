@@ -1,11 +1,14 @@
+using MoonCleaners;
 namespace LunarLink
 {
-    // The session itself: the team's money (read, or changed by the host) and the process's threads.
+    // The session itself: the team's money (read, or changed by the host), the world's play mode and difficulty (Moon
+    // Sweepers 1.1: Normal, Grind or Creative; Relaxed, Standard or Challenging prices) and the process's threads.
     static class GameArea
     {
         internal static void Start()
         {
             Api.Get("/game/money", "The team's money", r => Money(Api.World));
+            Api.Get("/game/mode", "The world's play mode (Normal, Grind, Creative or Legacy), difficulty and what it multiplies, moon size and Creative workshop", r => Mode(Api.World));
             Api.Post("/game/money/modify",
                 "?add=<dollars> (may be negative) or ?set=<dollars> : change the team's money (the host only, in a crew game); logged", r => SetMoney(r));
             Api.Get("/debug/threads", "Every thread of the game's process: id, state, CPU seconds, when it started (for a hang)", r => Threads());
@@ -15,6 +18,20 @@ namespace LunarLink
         // Through the wallet's own setter, as the game's payments go: it sets the balance and raises the wallet's Changed
         // with the difference (what the game and other mods, such as Crew Tools' money log, follow). In a crew game only
         // the host's money is the team's, so a crew-mate is refused.
+        static string Mode(MoonWorld w)
+        {
+            var o = new JsonOut().Obj();
+            try { o.Str("mode", MoonSaveSlots.Mode.ToString()); } catch (System.Exception caught) { Quiet.Note(caught); o.Null("mode"); }
+            if (w == null) return o.Null("difficulty").ToString();
+            var d = w.Difficulty;
+            o.Str("difficulty", d.ToString()).Num("priceMultiplier", MoonDifficultyRules.PurchaseMultiplier(d))
+             .Num("materialPercent", MoonDifficultyRules.MaterialPercent(d)).Num("timePercent", MoonDifficultyRules.TimePercent(d))
+             .Str("size", w.Size.ToString());
+            try { o.Bool("creativeWorkshop", w.CreativeWorkshop); } catch (System.Exception caught) { Quiet.Note(caught); }
+            try { o.Bool("research", w.ResearchOpen); } catch (System.Exception caught) { Quiet.Note(caught); }
+            return o.ToString();
+        }
+
         static string SetMoney(Req r)
         {
             var w = Api.World; if (w == null) return Api.Error("no world loaded yet");

@@ -14,7 +14,8 @@ namespace LunarLink
             Api.Get("/structures",
                 "Every structure: id, kind, pos, rotation, support. ?x=&y=&z=&r= within r m of a point; ?kind=1,2; ?since=<id> " +
                     "only newer", r => Structures(Api.World, r));
-            Api.Get("/belts", "Every belt piece: id, start/end points and directions, length, speed", r => Belts(Api.World));
+            Api.Get("/belts/marks", "The belt Marks (Moon Sweepers 1.1: eight speeds): name, speed, capsules a minute, price per metre, and whether yours is unlocked", r => Marks(Api.World));
+            Api.Get("/belts", "Every belt piece: id, start/end points and directions, length, speed and Mark", r => Belts(Api.World));
             Api.Get("/stations", "The stations: index, name, pos, intake sockets", r => Stations(Api.World));
             Api.Get("/stations/shape", "?index= : every collider of a station as the 8 corners of its box", r => StationShape(Api.World, r));
             Api.Get("/stations/footprint", "?index=&step= : where a station's building really is (rays down onto its colliders)",
@@ -24,7 +25,7 @@ namespace LunarLink
             Api.Get("/kinds", "Structure kinds standing in the world; ?all=1 every kind the game defines: name, prefab, price, " +
                 "footprint, height, ports", r => Kinds(Api.World, r.Query["all"] == "1"));
             Api.Get("/kit", "The conveyor kit's limits: length, radius, slope, height, price per metre", r => Kit());
-            Api.Get("/specs", "Machine recipes: batch sizes, cycle times, slots, belt speed", r => Specs());
+            Api.Get("/specs", "Every machine kind the game defines: power, cycle time, slots; batch sizes; the standard belt speed", r => Specs());
             Api.Get("/sun", "The sun: direction, height, lunar day length, clock", r => Sun());
             Api.Get("/moon", "The cleaned share of the moon, as the map screen shows it", r => MoonStat());
             Api.Get("/dust/regions", "Every region not complete: index, centre, dust left, dust it started with", r => DustMap.Regions(Api.World));
@@ -37,11 +38,21 @@ namespace LunarLink
         // One entry per structure kind actually built: display name, footprint and conveyor ports.
         // the build kinds standing in the world, or (all=1) every kind the game defines (1-1024) - with its prefab name,
         // the name blueprints use (MoonPrints "prefab:stone_press", "asset:square_foundation_0_25m")
+        // Every structure kind the game defines (a build definition), found once. The game's other per-kind lookups are
+        // asked only about these: TryPanel for a number no kind has crashed the game (2026-12-24).
+        static System.Collections.Generic.List<int> defined;
+        internal static System.Collections.Generic.List<int> DefinedKinds(MoonWorld w)
+        {
+            if (defined != null) return defined;
+            var list = new System.Collections.Generic.List<int>();
+            for (int k = 1; k <= 1024; k++) { try { if (w.BuildDefinition(k) != null) list.Add(k); } catch (System.Exception caught) { Quiet.Note(caught); } }
+            return defined = list;
+        }
+
         static string Kinds(MoonWorld w, bool all)
         {
             var seen = new System.Collections.Generic.HashSet<int>();
-            if (all) { for (int k = 1; k <= 1024; k++) { try { if (w.BuildDefinition(k) != null) seen.Add(k); }
-                catch (System.Exception caught) { Quiet.Note(caught); } } }
+            if (all) foreach (var k in DefinedKinds(w)) seen.Add(k);
             else foreach (var kv in w.depots) seen.Add(kv.Value.kind);
             var o = new JsonOut().Arr();
             foreach (var k in seen)
@@ -81,6 +92,24 @@ namespace LunarLink
             return o.ToString();
         }
 
+        static string MarkName(int mark) { try { return MoonBeltMarks.Name(mark); } catch { return null; } }
+
+        static string Marks(MoonWorld w)
+        {
+            var o = new JsonOut().Arr();
+            var perMinute = MoonBeltMarks.PerMinute;
+            for (int m = 0; m < MoonBeltMarks.Count; m++)
+            {
+                o.Obj().Num("mark", m).Str("name", MoonBeltMarks.Name(m)).Str("label", MoonBeltMarks.Label(m)).Num("speed", MoonBeltMarks.Speed(m))
+                 .Str("rate", MoonBeltMarks.Rate(m)).Num("priceFactor", Il2CppSystem.Decimal.ToDouble(MoonBeltMarks.PriceFactor(m)));
+                if (perMinute != null && m < perMinute.Length) o.Num("perMinute", System.Convert.ToDouble(perMinute[m]));
+                try { o.Num("pricePerMetre", Il2CppSystem.Decimal.ToDouble(w.ConveyorPrice(MoonConveyorSnapshot.Belt, m, 1f))); } catch (System.Exception caught) { Quiet.Note(caught); }
+                try { bool open = w.BeltMarkOpen(m); o.Bool("open", open); if (!open) o.Str("why", w.BeltMarkRefusal(m)); } catch (System.Exception caught) { Quiet.Note(caught); }
+                o.End();
+            }
+            return o.ToString();
+        }
+
         static string Belts(MoonWorld w)
         {
             var o = new JsonOut().Arr();
@@ -90,7 +119,8 @@ namespace LunarLink
                 o.Obj().Num("id", b.id).Vec("start", b.start).Vec("startDir", b.startDirection).Vec("end", b.end).Vec("endDir", b.endDirection);
                 var path = w.BeltPathOf(b.id);
                 if (path != null) o.Num("length", path.Length);
-                try { o.Num("speed", w.BeltSpeedOf(b.id)); } catch (System.Exception caught) { Quiet.Note(caught); }   // m/s; each belt its own since 1.1.2
+                try { o.Num("speed", w.BeltSpeedOf(b.id)); } catch (System.Exception caught) { Quiet.Note(caught); }   // m/s; each belt its own since 1.1
+                o.Num("mark", b.mark).Str("markName", MarkName(b.mark)).Bool("rail", b.kind == MoonConveyorSnapshot.Rail);
                 o.End();
             }
             return o.ToString();
@@ -246,10 +276,10 @@ namespace LunarLink
                 .Num("chamberPartBatchSeconds", MoonWorld.ChamberPartBatchSeconds).Num("beltSpeed",
                     MoonWorld.LegacyBeltSpeed).Num("beltSpacing", MoonWorld.BeltSpacing)
                 .Arr("machines");
-            foreach (var kind in new[] { 96, 97 })
+            foreach (var kind in MachinesArea.Kinds(Api.World))    // every machine the game defines (1.1's whole chain)
             {
                 var s = MoonWorld.Processor(kind);
-                if (s == null) { o.Null(null); continue; }
+                if (s == null) continue;
                 o.Obj().Num("kind", kind).Str("name", s.name).Str("product", s.product).Num("runningKw", s.runningKw).Num("cycleSeconds", s.cycleSeconds)
                  .Num("output", s.output).Arr("slots");
                 for (int k = 0; s.slotNames != null && k < s.slotNames.Length; k++)

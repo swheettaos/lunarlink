@@ -18,7 +18,7 @@ namespace LunarLink
         }
 
         // a cargo byte as its name when the game has one (Dust, Sand...), else its number
-        internal static string Cargo(int b) => Enum.IsDefined(typeof(MoonCargo), b) ? ((MoonCargo)b).ToString() : "#" + b;
+        internal static string Cargo(int b) => b >= 0 && b <= 255 && Enum.IsDefined(typeof(MoonCargo), (byte)b) ? ((MoonCargo)b).ToString() : "#" + b;   // MoonCargo is a byte enum
 
         // ?output= / ?filter= : a cargo name (case ignored) or number
         static bool CargoArg(Req req, string k, out byte b)
