@@ -5,6 +5,10 @@ changes the core needs a game restart; modules and hot plugins always update in 
 
 ## 1.5.0
 
+- **Moon Sweepers 1.1.2.** The update renamed or reshaped game code LunarLink uses: catchers' "full" (`/catchers`,
+  `/base/health`), removing structures (the game now asks who removes them), the belt speed in `/specs` (belts have their
+  own speeds now; this is the game's standard one) and the Perf module's power linking. LunarLink 1.5.0 needs 1.1.2 or
+  later, and the updater won't install it on an older game.
 - **Updates made for a newer game wait for it.** A release, module or plugin update can name the oldest Moon Sweepers it
   runs on (a release's notes: "Needs Moon Sweepers 1.1.2 or later."; an update file or the module channel: `"game"`).
   On an older game the Updates tab says **needs a game update** and names both versions, and Update won't install it:

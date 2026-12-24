@@ -243,7 +243,7 @@ namespace LunarLink
             var o = new JsonOut().Obj().Num("chamberBatchKg", MoonWorld.ChamberBatchKg).Num("pressDustPerBlockKg", MoonWorld.PressDustPerBlockKg)
                 .Num("pressSandPerBlockKg", MoonWorld.PressSandPerBlockKg).Num("stoneBlockKg", MoonWorld.StoneBlockKg)
                 .Num("chamberPartBatchSeconds", MoonWorld.ChamberPartBatchSeconds).Num("beltSpeed",
-                    MoonWorld.BeltSpeed).Num("beltSpacing", MoonWorld.BeltSpacing)
+                    MoonWorld.LegacyBeltSpeed).Num("beltSpacing", MoonWorld.BeltSpacing)
                 .Arr("machines");
             foreach (var kind in new[] { 96, 97 })
             {

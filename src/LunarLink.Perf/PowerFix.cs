@@ -85,7 +85,7 @@ namespace LunarLink
                     if (!panelPos.TryGetValue(id, out var pp))
                     {
                         if (!world.TryGetStructure(id, out var rec) || rec == null) continue;
-                        if (!rangeOf.TryGetValue(rec.kind, out var r)) rangeOf[rec.kind] = r = MoonWorld.PowerRange(rec.kind);
+                        if (!rangeOf.TryGetValue(rec.kind, out var r)) rangeOf[rec.kind] = r = world.PowerRange(rec.kind);
                         panelPos[id] = pp = (new Vector3(rec.x, rec.y, rec.z), r);
                     }
                     panels.Add((pp.pos, pp.range, gid)); if (pp.range > maxRange) maxRange = pp.range;

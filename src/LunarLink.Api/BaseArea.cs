@@ -45,7 +45,7 @@ namespace LunarLink
                 bool outlet = w.CatcherHasOutfeed(d.id);
                 if (outlet) continue;
                 problems++;
-                o.Obj().Num("id", d.id).Num("kg", w.CatcherKilograms(d.id)).Bool("full", w.CatcherFull(d)).Bool("outlet", outlet).End();
+                o.Obj().Num("id", d.id).Num("kg", w.CatcherKilograms(d.id)).Bool("full", w.CatcherStoreFull(d.id, w.CatcherKilograms(d.id))).Bool("outlet", outlet).End();
             }
             o.End().Arr("robots");
             try
@@ -101,7 +101,7 @@ namespace LunarLink
             {
                 var d = kv.Value;
                 if (d.kind != MoonWorld.CapsuleCatcherKind) continue;
-                o.Obj().Num("id", d.id).Num("kg", w.CatcherKilograms(d.id)).Bool("full", w.CatcherFull(d)).Bool("outfeed", w.CatcherHasOutfeed(d.id)).End();
+                o.Obj().Num("id", d.id).Num("kg", w.CatcherKilograms(d.id)).Bool("full", w.CatcherStoreFull(d.id, w.CatcherKilograms(d.id))).Bool("outfeed", w.CatcherHasOutfeed(d.id)).End();
             }
             return o.ToString();
         }

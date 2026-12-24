@@ -222,17 +222,17 @@ namespace LunarLink
             bool refund = req.Query["refund"] != "0", robots = req.Query["robot"] == "1";
             var kinds = new System.Collections.Generic.Dictionary<int, int>(); foreach (var kv in w.depots) kinds[kv.Key] = kv.Value.kind;
             int n = 0, skipped = 0, missing = 0; double pay = 0;
+            var me = Steamworks.SteamUser.GetSteamID().m_SteamID.ToString();   // the game now asks who removes it
             foreach (var i in ids)
             {
                 if (!kinds.TryGetValue(i, out var kind)) { missing++; continue; }
                 if (kind == 99 && !robots) { skipped++; continue; }
                 if (refund) { try { pay += Il2CppSystem.Decimal.ToDouble(w.StructureRefund(i)); } catch (System.Exception caught) { Quiet.Note(caught); } }
-                w.RemoveStructureNow(i); n++;
+                w.RemoveStructureNow(i, me); n++;
             }
             if (pay > 0)
             {
-                try { var me = Steamworks.SteamUser.GetSteamID().m_SteamID.ToString();
-                    w.wallets.set_Item(me, new Il2CppSystem.Decimal(Il2CppSystem.Decimal.ToDouble(w.wallets.Balance) + pay)); }
+                try { w.wallets.set_Item(me, new Il2CppSystem.Decimal(Il2CppSystem.Decimal.ToDouble(w.wallets.Balance) + pay)); }
                 catch (Exception e) { Plugin.L.LogWarning("structure refund: " + e.Message); }
             }
             int left = 0; foreach (var kv in w.depots) if (ids.Contains(kv.Key)) left++;
