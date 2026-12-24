@@ -21,6 +21,7 @@ namespace LunarLink
             if (RestartPending) { Set("restart", "LunarLink " + Running + " is installed, but the game still runs " + Loaded
                 + ": restart the game to finish (the core loads only at start)"); return Json(); }
             lock (gate) { state = "checking"; error = null; detail = null; coreChanged = null; channelError = null; }
+            GameNeed.Read();                                     // on this (main) thread: the game's version, for updates that need a newer one
             PluginUpdates.Discover();                            // on this (main) thread: asks each plugin for UpdateFeed()
             Task.Run(CheckNow);
             return Json();
@@ -59,6 +60,8 @@ namespace LunarLink
                     return;
                 }
                 bool newer = Version.TryParse(ver, out var v) && Version.TryParse(Running, out var mine) && v > mine;
+                string why; lock (gate) why = newer ? GameNeed.Refuses(GameNeed.FromNotes(notes), "LunarLink " + ver) : null;
+                if (why != null) { Set("needs game", null, why); return; }
                 Set(newer ? "available" : "up to date", newer ? "LunarLink " + ver + " is available (running " + Running + ")"
                     : "LunarLink " + Running + " is the latest release");
             }
@@ -76,6 +79,7 @@ namespace LunarLink
                 using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync()); var r = doc.RootElement;
                 var installed = Manifest(); var list = new List<Module>();
                 string core = r.GetProperty("coreHash").GetString();
+                string needs = r.TryGetProperty("game", out var g) && g.ValueKind == JsonValueKind.String ? g.GetString() : null;
                 foreach (var p in r.GetProperty("modules").EnumerateObject())
                 {
                     var e = p.Value; string Str(string k) => e.TryGetProperty(k, out var x) && x.ValueKind == JsonValueKind.String ? x.GetString() : null;
@@ -86,6 +90,7 @@ namespace LunarLink
                     m.State = core != installed.core ? "needs core"
                             : installed.modules.TryGetValue(m.Name, out var have) && have == m.SourceHash
                                 && !Newer(m.Version, Installed(m.Name)) ? "up to date" : "available";
+                    if (m.State == "available" && GameNeed.Refuses(needs, m.Name + " " + m.Version) is string why) { m.State = "needs game"; m.Error = why; }
                     list.Add(m);
                 }
                 lock (gate) { modules.Clear(); modules.AddRange(list.OrderBy(m => m.Name));

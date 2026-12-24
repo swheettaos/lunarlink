@@ -10,6 +10,7 @@
 //                                          or, for a plugin of several DLLs (modules), a file each:
 //                                            {"version": "1.2.3", "notes": "...", "files": [{"name": "MyPlugin.dll", "url": "...", "sha256": "..."}, ...]}
 //   null                                   no updates
+// An update can name the oldest game it runs on, and isn't installed on an older one (GameNeed).
 // Checking happens with LunarLink's own check (when asked, or at game start if that's on). Installing takes only DLLs that are the plugin's own:
 // its DLL's name, or names starting with "<its name>." (MyPlugin.Extra.dll), from the folder in the zip that holds its
 // DLL. A hot plugin's go into BepInEx/hot/ and it reloads in place; a normal plugin's DLL is swapped like LunarLink's
@@ -33,6 +34,7 @@ namespace LunarLink
         internal sealed class Entry
         {
             public string Name, Kind, Version, Feed, Host, Latest, Notes, State, Error, Page;
+            public string Needs;                                     // the oldest game the latest runs on (GameNeed)
             public string Dir, Dll;                                  // where its DLL lives, and its file name
             public string ZipUrl, ZipSha;                            // a zip to take its DLLs from, or
             public List<(string name, string url, string sha)> Files = new List<(string, string, string)>();
@@ -121,7 +123,12 @@ namespace LunarLink
                     if (e.Feed.StartsWith("github:")) await GitHub(c, e);
                     else if (e.Feed.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) await JsonFeed(c, e);
                     else throw new InvalidOperationException("UpdateFeed() must answer github:owner/repo or an https:// address, not \"" + e.Feed + "\"");
-                    lock (gate) e.State = Newer(e.Latest, e.Version) ? "available" : "up to date";
+                    lock (gate)
+                    {
+                        bool newer = Newer(e.Latest, e.Version);
+                        var why = newer ? GameNeed.Refuses(e.Needs, e.Name + " " + e.Latest) : null;
+                        e.State = why != null ? "needs game" : newer ? "available" : "up to date"; e.Error = why;
+                    }
                 }
                 catch (Exception x) { lock (gate) { e.State = "failed"; e.Error = (x.InnerException ?? x).Message; } }
             }
@@ -143,7 +150,7 @@ namespace LunarLink
                 if (zip == null && n.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) { zip = url; zipSha = sha; }
                 else if (Own(e, n)) files.Add((n, url, sha));
             }
-            lock (gate) { e.Latest = latest; e.Notes = notes; e.Page = r.GetProperty("html_url").GetString(); e.ZipUrl = zip;
+            lock (gate) { e.Latest = latest; e.Notes = notes; e.Needs = GameNeed.FromNotes(notes); e.Page = r.GetProperty("html_url").GetString(); e.ZipUrl = zip;
                 e.ZipSha = zipSha; e.Files = files; }
             if (zip == null && files.Count == 0) throw new InvalidOperationException("release " + latest + " has no zip and no " + e.Dll);
         }
@@ -161,7 +168,7 @@ namespace LunarLink
                 if (name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) { zip = url; zipSha = S(r, "sha256");
                     } else files.Add((name, url, S(r, "sha256")));
             }
-            lock (gate) { e.Latest = S(r, "version"); e.Notes = S(r, "notes"); e.Page = S(r, "page"); e.ZipUrl = zip; e.ZipSha = zipSha; e.Files = files; }
+            lock (gate) { e.Latest = S(r, "version"); e.Notes = S(r, "notes"); e.Needs = S(r, "game") ?? GameNeed.FromNotes(e.Notes); e.Page = S(r, "page"); e.ZipUrl = zip; e.ZipSha = zipSha; e.Files = files; }
             if (e.Latest == null) throw new InvalidOperationException("the update file has no \"version\"");
         }
 
@@ -179,6 +186,7 @@ namespace LunarLink
             {
                 var e = entries.FirstOrDefault(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase));
                 if (e == null) return Api.Result(false, "no plugin " + name + " with UpdateFeed() (check first: POST /update/check)");
+                if (e.State == "needs game") return Api.Result(false, e.Error);
                 if (e.State != "available") return Api.Result(false, name + " has no newer version");
                 e.State = "downloading"; e.Error = null; picked = e;
             }

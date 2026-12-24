@@ -21,6 +21,10 @@ grep -q "\[BepInPlugin(\"lunarlink\", \"LunarLink\", \"$VER\")\]" src/LunarLink/
     || { echo "set the version in src/LunarLink/Server.cs's [BepInPlugin] to $VER first"; exit 1; }
 NOTES=$(awk -v v="## $VER" '$0 == v { on = 1; next } /^## / { if (on) exit } on' CHANGELOG.md)
 [ -n "$(echo "$NOTES" | tr -d '[:space:]')" ] || { echo "CHANGELOG.md needs a \"## $VER\" section"; exit 1; }
+NEEDS=$(grep -v '^#' tools/needs-game | tr -d '[:space:]')
+[ -n "$NEEDS" ] && NOTES="Needs Moon Sweepers $NEEDS or later.
+
+$NOTES"                                  # the line the in-game updater reads (LunarLink.Update/GameNeed.cs)
 
 export STAMP="$VER ($(date '+%Y-%m-%d %H:%M:%S'))"
 ./build.sh

@@ -69,7 +69,9 @@ that's off has no folder.
 ## Updates
 
 One row for LunarLink's release, one per module and one per plugin that says where its builds are (`UpdateFeed()`),
-each with its version and where it stands: green **up to date**, orange **1.4.0 available** or **restart to finish**.
+each with its version and where it stands: green **up to date**, orange **1.4.0 available** or **restart to finish**,
+or **needs a game update** when a release, module or plugin is made for a newer Moon Sweepers than yours (open the row:
+it names both versions; update the game in Steam, then check again).
 What has an update comes first, with an **Update** button on its row; open a row for its details (the version you have,
 when it was built, where a plugin's updates come from). While anything has an update, the tab shows an orange count:
 **Updates ●2**.

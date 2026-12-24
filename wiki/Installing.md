@@ -50,7 +50,11 @@ Modules you turned off stay off. Over HTTP it's `POST /update/check`, `GET /upda
 **Module builds, between releases:** every change to `main` is built on GitHub, and the modules that changed are
 published to the module channel (the `modules` prerelease). The Updates tab lists each module; one with a newer build
 has an **Update** button: it's downloaded, checked against the SHA-256 in `modules.json` and reloaded in place, with no
-restart. A module built for a newer core than yours says **needs next release** and waits for it. After a core update,
+restart. A module built for a newer core than yours says **needs next release** and waits for it.
+
+**Made for a newer game:** after a Moon Sweepers update, LunarLink's builds (and plugins' releases) can need the new
+game. Such a release or module says **needs a game update** instead of offering **Update**, and isn't installed on an
+older game: update the game in Steam, then check again. After a core update,
 the game checks once more when it's back, so you get the module builds made since that release.
 
 **Plugins that update themselves:** a plugin that says where its builds are (`UpdateFeed()`, see

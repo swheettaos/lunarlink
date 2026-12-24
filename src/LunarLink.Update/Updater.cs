@@ -106,7 +106,7 @@ namespace LunarLink
         {
             public string Name, Version, SourceHash, Sha256, Url, Note, Built, Commit, Error;
             public long Size;
-            public string State;     // up to date, available, needs core (built for another core), downloading, reloading, updated, failed
+            public string State;     // up to date, available, needs core (built for another core), needs game (GameNeed), downloading, reloading, updated, failed
         }
 
         static readonly object gate = new object();

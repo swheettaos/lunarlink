@@ -7,7 +7,8 @@
 # or when the core it's built against changed (modules use the core's internals). Its DLL is uploaded first, then
 # modules.json, which lists every module with its fingerprint, SHA-256, size, build time, commit and that commit's
 # subject, and the core fingerprint they all need:
-#   {"coreHash": "...", "modules": {"LunarLink.Api": {"version", "sourceHash", "sha256", "size", "built", "commit", "note", "url"}}}
+#   {"coreHash": "...", "game": "1.1.2", "modules": {"LunarLink.Api": {"version", "sourceHash", "sha256", "size", "built", "commit", "note", "url"}}}
+# "game" (only when tools/needs-game names a version) is the oldest Moon Sweepers they run on.
 # Each module's version is the one build.sh gave it (manifest.json's moduleVersions; CI passes it the channel's list).
 # FORCE="LunarLink.Api LunarLink.Perf" (or "all") publishes those again although their source didn't change (CI: run
 # the build workflow by hand with "force"), say to give a module built before versions its number.
@@ -28,13 +29,15 @@ fi
 gh release download "$TAG" -R "$REPO" -p modules.json -D "$WORK" 2>/dev/null || echo '{"coreHash": null, "modules": {}}' > "$WORK/modules.json"
 
 # which modules to upload, and the new modules.json
-python3 - "$OUT/manifest.json" "$WORK/modules.json" "$WORK" "$REPO" "$TAG" <<'EOF'
+NEEDS=$(grep -v '^#' tools/needs-game | tr -d '[:space:]')   # the oldest game these builds run on
+python3 - "$OUT/manifest.json" "$WORK/modules.json" "$WORK" "$REPO" "$TAG" "$NEEDS" <<'EOF'
 import hashlib, json, os, subprocess, sys, time
-manifest, published, work, repo, tag = sys.argv[1:]
+manifest, published, work, repo, tag, needs = sys.argv[1:]
 force = os.environ.get("FORCE", "").split()
 m = json.load(open(manifest)); old = json.load(open(published))
 core_changed = old.get("coreHash") != m["coreHash"]
 feed = {"coreHash": m["coreHash"], "modules": {}}
+if needs: feed["game"] = needs              # the updater won't install these on an older game
 upload = []
 for name, src in m["modules"].items():
     prev = old.get("modules", {}).get(name)

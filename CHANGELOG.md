@@ -3,6 +3,13 @@
 Each release's section is its notes on the GitHub releases page (`tools/release.sh` copies it there). Only a release that
 changes the core needs a game restart; modules and hot plugins always update in place.
 
+## 1.5.0
+
+- **Updates made for a newer game wait for it.** A release, module or plugin update can name the oldest Moon Sweepers it
+  runs on (a release's notes: "Needs Moon Sweepers 1.1.2 or later."; an update file or the module channel: `"game"`).
+  On an older game the Updates tab says **needs a game update** and names both versions, and Update won't install it:
+  update the game in Steam first. Plugin authors: see [Letting it update itself](docs/HOT_PLUGINS.md#letting-it-update-itself).
+
 ## 1.4.0
 
 - **MoonFramework's save files are guarded** (only when MoonFramework is installed; without it nothing runs). MoonFramework

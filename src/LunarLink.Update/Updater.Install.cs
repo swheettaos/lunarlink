@@ -26,6 +26,7 @@ namespace LunarLink
             if (Busy) return Json();
             lock (gate)
             {
+                if (state == "needs game") return Api.Result(false, error);     // GameNeed: force doesn't get past it
                 if (state != "available" && !(force && zipUrl != null)) return Api.Result(false, zipUrl == null
                     ? "check first: POST /update/check" : "no newer release (force=1 reinstalls it)");
                 state = "downloading"; error = null; detail = "downloading " + latest;
@@ -65,6 +66,7 @@ namespace LunarLink
                     var m = modules.FirstOrDefault(x => string.Equals(x.Name, which, StringComparison.OrdinalIgnoreCase));
                     return Api.Result(false, which != "all" && m == null ? "no module " + which + " in the channel"
                         : m != null && m.State == "needs core" ? m.Name + " is built for a newer core: install the next LunarLink release first"
+                        : m != null && m.State == "needs game" ? m.Error
                         : "no newer module build");
                 }
                 foreach (var m in pick) { m.State = "downloading"; m.Error = null; }

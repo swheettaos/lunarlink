@@ -1,0 +1,5 @@
+# The oldest Moon Sweepers LunarLink's current builds run on, when they need a newer one than earlier builds did (the
+# game's types they use). Empty: any. tools/release.sh writes it into the release notes ("Needs Moon Sweepers 1.1.2 or
+# later.") and tools/publish-modules.sh into modules.json ("game"); the in-game updater won't install the release or
+# those modules on an older game (src/LunarLink.Update/GameNeed.cs). Kept out of Directory.Build.props, which is part of
+# the core's fingerprint: changing this must not make every module "need a newer core".

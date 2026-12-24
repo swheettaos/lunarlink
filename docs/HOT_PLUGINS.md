@@ -204,12 +204,23 @@ For a plugin split into **modules** (several DLLs that each reload on their own)
 
 `sha256sum YourPlugin-1.2.3.zip` (Linux) or `Get-FileHash YourPlugin-1.2.3.zip` (PowerShell) gives the SHA-256.
 
+**When a game update changes what your plugin uses**, a build made for the new game can fail on the old one. Say the
+oldest game a release runs on, and LunarLink won't install it on an older game: the row says "needs a game update" and
+names both versions.
+
+- A GitHub release: a line in its notes, `Needs Moon Sweepers 1.1.2 or later.`
+- An update file: `"game": "1.1.2"` (or the same line in its `"notes"`).
+
+Players whose LunarLink predates this (before 1.5.0) don't get the check, so also look at the game's version when your
+plugin starts (`UnityEngine.Application.version`) and stay off with a clear message on an older game.
+
 **What LunarLink checks, and what it won't do:**
 
 - It only looks when the player presses **Check** (or `POST /update/check`), or once at game start if they turned
   that on, and installs only when they press **Update**. The row shows where the update comes from.
 - The version is compared with yours: your `[BepInPlugin]` version (the one in `HotHost`), or the assembly's.
 - Every download is HTTPS and must match its SHA-256, or nothing is installed.
+- A release that needs a newer game than the player's isn't installed (see above).
 - It installs **only your plugin's own DLLs**: your DLL's name, or names starting with `YourPlugin.` (from the zip,
   only the folder holding your DLL). A hot plugin's go into `BepInEx/hot/` and it reloads; a normal plugin's DLL is
   swapped for the next start, as LunarLink swaps its own core.

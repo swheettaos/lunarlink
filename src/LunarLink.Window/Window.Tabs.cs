@@ -298,6 +298,7 @@ namespace LunarLink
 
             var rows = new List<(string key, string title, string state, Color colour, string detail, Func<string> update)>();
             string core = u.state == "available" ? u.latest + " available" : restart ? "restart to finish" : u.state == "failed" ? "failed"
+                : u.state == "needs game" ? u.latest + " needs a game update"
                 : u.state == "up to date" || u.state == "done" ? "up to date" : u.state == "idle" ? "not checked" : u.state + "...";
             rows.Add(("u:core", "Lunar Link " + u.running, core, UpdateColour(u.state),
                 u.error != null ? "<color=" + RedHex + ">" + Short(u.error) + "</color>" : u.detail ?? "Check asks GitHub",
@@ -309,7 +310,7 @@ namespace LunarLink
                 var name = m.name;
                 rows.Add(("u:m:" + name, DisplayNames.For(name) + (m.installed != null ? "  " + m.installed : ""),
                     m.state == "available" ? (m.version != null ? m.version + " available" : "newer build")
-                        : m.state == "needs core" ? "needs a newer core" : m.state, UpdateColour(m.state),
+                        : m.state == "needs core" ? "needs a newer core" : m.state == "needs game" ? "needs a game update" : m.state, UpdateColour(m.state),
                     m.error != null ? "<color=" + RedHex + ">" + Short(m.error) + "</color>"
                         : m.state == "needs core" ? "Comes with the next Lunar Link release"
                             : (m.note != null ? Short(m.note) + "   ·   " : "") + (m.built != null ? "built " + m.built : ""),
@@ -321,7 +322,8 @@ namespace LunarLink
             {
                 var name = p.name;
                 rows.Add(("u:p:" + name, DisplayNames.For(name) + "  " + p.version,
-                    p.state == "available" ? p.latest + " available" : p.state == "restart" ? "restart to finish" : p.state, UpdateColour(p.state),
+                    p.state == "available" ? p.latest + " available" : p.state == "restart" ? "restart to finish"
+                        : p.state == "needs game" ? p.latest + " needs a game update" : p.state, UpdateColour(p.state),
                     p.error != null ? "<color=" + RedHex + ">" + Short(p.error) + "</color>"
                         : "from " + p.from + (p.kind == "hot" ? ", reloads in place" : ", needs a restart")
                             + (p.notes != null ? "   ·   " + Short(p.notes.Trim().Split('\n')[0].TrimStart('-', ' ', '*')) : ""),
