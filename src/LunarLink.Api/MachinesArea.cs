@@ -1,3 +1,4 @@
+using System;
 using MoonCleaners;
 using UnityEngine;
 
@@ -12,6 +13,7 @@ namespace LunarLink
         {
             Api.Get("/machines", "?id= : every production machine (or one): its recipe and on/off setting, progress, belt speed and its last minute's output", r => Machines(Api.World, r));
             Api.Get("/machines/recipes", "The recipes each kind of machine can run: name and seconds, by kind", r => Recipes(Api.World));
+            Api.Get("/machines/history", "?id=&buckets=60 : a machine's meter: its condition and rate, and its recent buckets (kg made against what it could have, seconds producing, starved, blocked, unpowered, off)", r => History(Api.World, r));
             Api.Post("/machines/set", "?id=&off=0|1&recipe= : switch a machine off or on, or change its recipe (its number in /machines/recipes)", r => SetMachine(Api.World, r));
         }
 
@@ -24,6 +26,7 @@ namespace LunarLink
                 var p = kv.Value; if (p == null || (only >= 0 && p.Id != only)) continue;
                 o.Obj().Num("id", p.Id).Num("kind", p.Kind).Str("name", p.processor?.name).Bool("off", p.Off).Num("recipe", p.Recipe);
                 try { o.Str("recipeName", w.RecipeOf(p)?.name); } catch (System.Exception caught) { Quiet.Note(caught); o.Null("recipeName"); }
+                try { o.Str("condition", p.measurement?.State.ToString()); } catch (Exception caught) { Quiet.Note(caught); }
                 o.Bool("running", p.Running).Num("progress", p.progress).Num("cycleSeconds", p.cycleDuration).Bool("disconnected", p.disconnected)
                  .Str("status", p.Status).Str("flow", p.flowStatus).Str("power", p.powerStatus);
                 try { o.Num("beltSpeed", w.MachineBeltSpeed(p.Id)); } catch (System.Exception caught) { Quiet.Note(caught); }
@@ -58,6 +61,34 @@ namespace LunarLink
                 o.End().End();
             }
             return o.ToString();
+        }
+
+        // A sample as the game's machine view shows it: seconds, kg made and what it could have made, and the seconds it
+        // spent producing, short of input, blocked at its output, short of power or switched off
+        static void Sample(JsonOut o, string name, MoonMachineSample m) =>
+            o.Obj(name).Num("seconds", m.Seconds).Num("actualKg", m.ActualKg).Num("potentialKg", m.PotentialKg).Num("uptime", m.Uptime)
+             .Num("efficiency", m.Efficiency).Num("kgPerMinute", m.ActualKgPerMinute).Num("potentialKgPerMinute", m.PotentialKgPerMinute)
+             .Obj("secondsBy").Num("producing", m.Producing).Num("input", m.Input).Num("output", m.Output).Num("electricity", m.Electricity)
+             .Num("disabled", m.Disabled).Num("other", m.Other).End().End();
+
+        // the machine's meter (MoonProductionState.measurement), which every machine keeps: its condition and rate now, the
+        // bucket filling now, and its last ?buckets= closed buckets (Width seconds each), oldest first
+        static string History(MoonWorld w, Req req)
+        {
+            int id = Api.Qi(req, "id", -1), want = Math.Clamp(Api.Qi(req, "buckets", 60), 1, 10000);
+            MoonProductionState p = null;
+            foreach (var kv in w.production) if (kv.Value != null && kv.Value.Id == id) { p = kv.Value; break; }
+            if (p == null) return Api.Result(false, "id= must be a production machine (GET /machines)");
+            var m = p.measurement;
+            if (m == null) return Api.Result(false, "this machine has no meter yet");
+            int n = Math.Min(want, m.filled);
+            var o = new JsonOut().Obj().Num("id", id).Str("name", p.processor?.name).Str("condition", m.State.ToString()).Num("rate", m.rate)
+                .Num("fullRate", m.FullRate).Num("bucketSeconds", MachineMeter.Width).Num("kept", m.filled);
+            Sample(o, "now", m.open);
+            o.Arr("buckets");
+            for (int i = n - 1; i >= 0; i--)
+                try { Sample(o, null, m.Back(i).Expand(MachineMeter.Width)); } catch (Exception caught) { Quiet.Note(caught); break; }
+            return o.End().ToString();
         }
 
         static string SetMachine(MoonWorld w, Req req)

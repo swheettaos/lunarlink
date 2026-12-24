@@ -3,8 +3,8 @@ using MoonCleaners;
 
 namespace LunarLink
 {
-    // Storage (Moon Sweepers 1.1.2): silos, which hold goods and send one kind out onto a belt, and sorters, which send
-    // each kind of goods out of the port its filter names. Changes go through the game's own calls (SetSilo, SetSorter) as
+    // Storage (Moon Sweepers 1.1.2): silos, which hold goods and send one kind out onto a belt, sorters, which send each
+    // kind of goods out of the port its filter names, and the ground freight a vehicle carries. Changes go through the game's own calls (SetSilo, SetSorter) as
     // the host, so a crew game hears of them as of any change the host makes.
     static class StorageArea
     {
@@ -13,6 +13,7 @@ namespace LunarLink
             Api.Get("/silos", "Every silo: kg held, each slot's goods, what it sends out, whether it holds, and why it's waiting", r => Silos(Api.World));
             Api.Post("/silos/set", "?id=&hold=0|1&output= : a silo's hold switch and the goods it sends out (a cargo name or number)", r => SetSilo(Api.World, r));
             Api.Get("/sorters", "Every sorter: its outputs, each one's port and filter, the last output used, and goods it's stuck on", r => Sorters(Api.World));
+            Api.Get("/freight", "The ground freight being carried: capacity, bays, and each box (id, position, kg, compressed)", r => Freight(Api.World));
             Api.Post("/sorters/set", "?id=&output=&filter= : the goods one output of a sorter takes (a cargo name or number)", r => SetSorter(Api.World, r));
         }
 
@@ -82,6 +83,22 @@ namespace LunarLink
                 o.End().End();
             }
             return o.ToString();
+        }
+
+        static string Freight(MoonWorld w)
+        {
+            var f = w.groundFreight;
+            var o = new JsonOut().Obj().Num("sequence", w.FreightSequence);
+            if (f == null) return o.Null("freight").ToString();
+            o.Num("capacityKg", MoonGroundFreight.Capacity).Num("bays", MoonGroundFreight.Bays).Arr("boxes");
+            var boxes = f.boxes; double kg = 0;
+            for (int i = 0; boxes != null && i < boxes.Length; i++)
+            {
+                var b = boxes[i]; if (b.kg <= 0 && b.id == 0) continue;
+                kg += b.kg;
+                o.Obj().Num("id", b.id).Vec("pos", b.position).Num("kg", b.kg).Bool("compressed", b.compressed).End();
+            }
+            return o.End().Num("kg", kg).ToString();
         }
 
         static string SetSorter(MoonWorld w, Req req)

@@ -392,6 +392,8 @@ Is a base working: production machines, capsule catchers, the solar grids and th
 | `GET /production` | Every production machine: cycles, progress, power, status, stored dust/sand/stone per slot |
 | `GET /catchers` | Every capsule catcher: kg stored, full, and whether its outlet works |
 | `GET /power` | The power grids: panels, machines, poles, stations, supply, demand, use, satisfaction, battery charge; and the panel types |
+| `GET /power/nodes` | ?grid= : every power node (pole, panel, station or powered machine) by grid, with the nodes each is cabled to, and each grid's meter |
+| `GET /power/history` | ?grid=&points=60 : a grid's recent power readings, oldest first: generation, consumption, demand, deficit, battery |
 | `GET /base/health` | ?x=&y=&z=&r=100 : is a base working - machines the game says are stuck (and why), catchers with a dead outlet, robots docked here not cleaning, and power grids short anywhere; idle machines are only counted |
 | `GET /robots` | Every J.O.O.N.A.S.: the game's robot map (dock, state, kg carried) with the region under it |
 
@@ -472,13 +474,14 @@ Every endpoint and what it does: the core's, each module area's and each plugin'
 
 ### Storage (LunarLink.Api)
 
-Storage (Moon Sweepers 1.1.2): silos, which hold goods and send one kind out onto a belt, and sorters, which send each kind of goods out of the port its filter names. Changes go through the game's own calls (SetSilo, SetSorter) as the host, so a crew game hears of them as of any change the host makes.
+Storage (Moon Sweepers 1.1.2): silos, which hold goods and send one kind out onto a belt, sorters, which send each kind of goods out of the port its filter names, and the ground freight a vehicle carries. Changes go through the game's own calls (SetSilo, SetSorter) as the host, so a crew game hears of them as of any change the host makes.
 
 | Endpoint | What it does |
 |---|---|
 | `GET /silos` | Every silo: kg held, each slot's goods, what it sends out, whether it holds, and why it's waiting |
 | `POST /silos/set` | ?id=&hold=0\|1&output= : a silo's hold switch and the goods it sends out (a cargo name or number) |
 | `GET /sorters` | Every sorter: its outputs, each one's port and filter, the last output used, and goods it's stuck on |
+| `GET /freight` | The ground freight being carried: capacity, bays, and each box (id, position, kg, compressed) |
 | `POST /sorters/set` | ?id=&output=&filter= : the goods one output of a sorter takes (a cargo name or number) |
 
 ### Machines (LunarLink.Api)
@@ -489,16 +492,18 @@ Machines (Moon Sweepers 1.1.2): each production machine's recipe and on/off sett
 |---|---|
 | `GET /machines` | ?id= : every production machine (or one): its recipe and on/off setting, progress, belt speed and its last minute's output |
 | `GET /machines/recipes` | The recipes each kind of machine can run: name and seconds, by kind |
+| `GET /machines/history` | ?id=&buckets=60 : a machine's meter: its condition and rate, and its recent buckets (kg made against what it could have, seconds producing, starved, blocked, unpowered, off) |
 | `POST /machines/set` | ?id=&off=0\|1&recipe= : switch a machine off or on, or change its recipe (its number in /machines/recipes) |
 
 ### Progress (LunarLink.Api)
 
-Progress (Moon Sweepers 1.1.2): research (the project running, the queue, the goods banked for it), the second phase of the game and where each player is in it, and recovery boxes (what a player dropped, waiting to be picked up).
+Progress (Moon Sweepers 1.1.2): research (the project running, the queue, the goods banked for it), milestones, the second phase of the game and where each player is in it, and recovery boxes (what a player dropped, waiting to be picked up).
 
 | Endpoint | What it does |
 |---|---|
 | `GET /research` | Research: whether it's open, the project running and seconds left, the queue, goods banked for it, grants |
 | `GET /phases` | The game's second phase: whether it has started, and each player's step in it |
+| `GET /milestones` | Milestones: each goal's metric, target and your progress, done or not, team or yours, and the team milestones |
 | `GET /recovery` | Recovery boxes waiting to be picked up: where, and the kg in each |
 
 ### BepPlugins (LunarLink.Window)

@@ -12,7 +12,12 @@ changes the core needs a game restart; modules and hot plugins always update in 
     `POST /machines/set` (off, recipe), and `GET /machines/recipes`.
   - Progress: `GET /research` (the project running, seconds left, queue, banked goods), `GET /phases` (the second phase,
     each player's step) and `GET /recovery` (recovery boxes waiting).
-  - `/belts` gives each belt's own speed, and `/power` each grid's poles, stations and whether it has a source.
+  - More: `GET /machines/history` (a machine's meter: kg made against what it could have, and seconds producing,
+    starved, blocked, unpowered or off), `GET /power/nodes` (each grid's poles, panels, stations and machines and the
+    cables between them) and `GET /power/history` (a grid's readings through the day), `GET /freight` and
+    `GET /milestones` (every goal with your progress, and the team milestones).
+  - `/belts` gives each belt's own speed, `/power` each grid's poles, stations and whether it has a source, and
+    `/machines` each machine's condition.
 - **Moon Sweepers 1.1.2.** The update renamed or reshaped game code LunarLink uses: catchers' "full" (`/catchers`,
   `/base/health`), removing structures (the game now asks who removes them), the belt speed in `/specs` (belts have their
   own speeds now; this is the game's standard one) and the Perf module's power linking. LunarLink 1.5.0 needs 1.1.2 or

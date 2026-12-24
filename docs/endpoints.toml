@@ -2124,7 +2124,7 @@ answer = '''
 errors = ["`id= must be a sorter (GET /sorters)`", "`output= is 0 to N`", "`filter= is a cargo name (Dust, Sand, Stone...) or number`"]
 
 ["/machines"]
-about = "Every production machine (or one, with id=): its name, recipe and on/off setting, whether it's running, progress and cycle time, the game's status texts, its belt speed, the minute it last finished (cycles, kg made, seconds working of the 60 seen) and position."
+about = "Every production machine (or one, with id=): its name, recipe and on/off setting, its condition (Producing, Input, Output, Electricity, Disabled, Changeover...), whether it's running, progress and cycle time, the game's status texts, its belt speed, the minute it last finished (cycles, kg made, seconds working of the 60 seen) and position."
 use = "Find machines that are off, on the wrong recipe or starved, and how much each really makes a minute."
 params = [["id", "int", "every machine", "Only this machine"]]
 example = "GET /machines?id=282"
@@ -2136,19 +2136,20 @@ answer = '''
   "name": "Pressure chamber",
   "off": false,
   "recipe": -1,
-  "recipeName": null,
-  "running": false,
+  "recipeName": "DUST INTO SAND",
+  "condition": "Electricity",
+  "running": true,
   "progress": 0,
   "cycleSeconds": 12,
   "disconnected": false,
-  "status": "The sand output belt is full",
-  "flow": "The sand output belt is full",
-  "power": "",
+  "status": "Night: no sunlight \u00b7 No battery.",
+  "flow": "",
+  "power": "Night: no sunlight \u00b7 No battery.",
   "beltSpeed": 0.375,
   "lastMinute": {
-   "cycles": 1,
-   "outputKg": 1,
-   "effectiveSeconds": 10.9881,
+   "cycles": 0,
+   "outputKg": 0,
+   "effectiveSeconds": 0,
    "observedSeconds": 60
   },
   "pos": [
@@ -2244,3 +2245,239 @@ answer = '''
 []
 '''
 notes = ["The answer is from a world with no recovery boxes waiting."]
+
+
+["/machines/history"]
+about = "A machine's meter, which the game keeps for every machine: its condition and rate now (and full rate), the bucket filling now, and its last closed buckets of `bucketSeconds` each, oldest first. Each sample: kg made against what it could have made, uptime and efficiency, and the seconds spent producing, short of input, blocked at its output, short of power, switched off or other."
+use = "Why a machine isn't making what it should, over the last minutes: starved (input), blocked (output) or unpowered (electricity)."
+params = [
+  ["id", "int", "", "The machine (GET /machines)"],
+  ["buckets", "int", "60", "How many closed buckets, newest last"],
+]
+example = "GET /machines/history?id=280&buckets=1"
+answer = '''
+{
+ "id": 280,
+ "name": "Pressure chamber",
+ "condition": "Electricity",
+ "rate": 0,
+ "fullRate": 0.0833,
+ "bucketSeconds": 10,
+ "kept": 60,
+ "now": {
+  "seconds": 6.3521,
+  "actualKg": 0,
+  "potentialKg": 2.6467,
+  "uptime": 0,
+  "efficiency": 0,
+  "kgPerMinute": 0,
+  "potentialKgPerMinute": 25,
+  "secondsBy": {
+   "producing": 0,
+   "input": 0,
+   "output": 0,
+   "electricity": 6.3521,
+   "disabled": 0,
+   "other": 0
+  }
+ },
+ "buckets": [
+  {
+   "seconds": 10,
+   "actualKg": 0,
+   "potentialKg": 4.1667,
+   "uptime": 0,
+   "efficiency": 0,
+   "kgPerMinute": 0,
+   "potentialKgPerMinute": 25,
+   "secondsBy": {
+    "producing": 0,
+    "input": 0,
+    "output": 0,
+    "electricity": 10,
+    "disabled": 0,
+    "other": 0
+   }
+  }
+ ]
+}
+'''
+
+["/power/nodes"]
+about = "The power network as the game builds it since Moon Sweepers 1.1.2: each grid (its index and anchor), its meter now and in total (generation, consumption, demand, deficit, battery), and every node in it (pole, panel, station or powered machine) with the nodes it's cabled to."
+use = "Map a base's power: which poles connect what, and which grid is short. ?grid= narrows it to one grid."
+params = [["grid", "int", "every grid", "Only this grid's index"]]
+example = "GET /power/nodes"
+answer = '''
+[
+ {
+  "grid": 1,
+  "anchor": 1878,
+  "nodes": 159,
+  "now": {
+   "seconds": 0.2664,
+   "generationKw": 0,
+   "consumptionKw": 0,
+   "demandKw": 736,
+   "deficitKw": 736,
+   "peakKw": 1728,
+   "chargingKw": 0,
+   "dischargingKw": 0,
+   "storedKwh": 0,
+   "capacityKwh": 0,
+   "outageSeconds": 0.2664
+  },
+  "total": {
+   "seconds": 0.4068,
+   "generationKw": 0,
+   "consumptionKw": 0,
+   "demandKw": 299.368,
+   "deficitKw": 299.368,
+   "peakKw": 702.8641,
+   "chargingKw": 0,
+   "dischargingKw": 0,
+   "storedKwh": 0,
+   "capacityKwh": 0,
+   "outageSeconds": 0.4068
+  },
+  "members": [
+   {
+    "id": 258,
+    "kind": 97,
+    "pos": [
+     60.7854,
+     1998.1072,
+     -13.8082
+    ],
+    "role": "machine",
+    "radius": 5.64,
+    "links": [
+     1880
+    ]
+   },
+   {
+    "id": 259,
+    "kind": 97,
+    "pos": [
+     60.7859,
+     1998.0499,
+     -20.6125
+    ],
+    "role": "machine",
+    "radius": 5.64,
+    "links": [
+     1880
+    ]
+   }
+  ]
+ }
+]
+'''
+notes = ["Cut to one grid and two of its nodes."]
+
+["/power/history"]
+about = "A grid's recent power readings, `stepSeconds` each, oldest first: generation, consumption, demand, deficit, peak, battery charging and discharging, stored and capacity, outage seconds."
+use = "See a grid through the day and night: when it runs short, and how its batteries hold up."
+params = [
+  ["grid", "int", "", "The grid's index (GET /power/nodes)"],
+  ["points", "int", "60", "How many readings, newest last"],
+]
+example = "GET /power/history?grid=0&points=1"
+answer = '''
+{
+ "grid": 0,
+ "stepSeconds": 60,
+ "count": 15,
+ "now": {
+  "seconds": 0.2665,
+  "generationKw": 0,
+  "consumptionKw": 0,
+  "demandKw": 736,
+  "deficitKw": 736,
+  "peakKw": 1712,
+  "chargingKw": 0,
+  "dischargingKw": 0,
+  "storedKwh": 0,
+  "capacityKwh": 0,
+  "outageSeconds": 0.2665
+ },
+ "points": [
+  {
+   "seconds": 60,
+   "generationKw": 1539.2659,
+   "consumptionKw": 706.4516,
+   "demandKw": 706.4516,
+   "deficitKw": 0,
+   "peakKw": 1539.2691,
+   "chargingKw": 0,
+   "dischargingKw": 0,
+   "storedKwh": 0,
+   "capacityKwh": 0,
+   "outageSeconds": 0
+  }
+ ]
+}
+'''
+
+["/freight"]
+about = "The ground freight being carried: the capacity and bays of a freight load, and each box in it (id, position, kg, compressed), with the total."
+use = "See what a freight vehicle is carrying."
+example = "GET /freight"
+answer = '''
+{
+ "sequence": 0,
+ "capacityKg": 1800,
+ "bays": 4,
+ "boxes": [],
+ "kg": 0
+}
+'''
+notes = ["The answer is from a game with no freight loaded."]
+
+["/milestones"]
+about = "Milestones: every goal in the catalogue this world uses (id, metric, target, team or yours, the dollars it pays) with your progress from the game's statistics and whether it's done; the team milestones (id, name, dollars, count, active); and the goals you pinned."
+use = "Track milestones from a script or a phone, or see which team goals are left."
+example = "GET /milestones"
+answer = '''
+{
+ "team": true,
+ "goals": [
+  {
+   "id": "team.dust",
+   "metric": "dust.kg",
+   "target": 25,
+   "team": true,
+   "dollars": 25,
+   "progress": 22481.3541,
+   "done": true
+  },
+  {
+   "id": "team.build",
+   "metric": "building.placed",
+   "target": 5,
+   "team": true,
+   "dollars": 10,
+   "progress": 19,
+   "done": true
+  }
+ ],
+ "teamMilestones": [
+  {
+   "id": "team.dust",
+   "name": "dust.kg",
+   "dollars": 0,
+   "count": 1344137904,
+   "active": true
+  },
+  {
+   "id": "team.build",
+   "name": "building.placed",
+   "dollars": 0,
+   "count": 1344137904,
+   "active": true
+  }
+ ],
+ "pinned": []
+}
+'''
+notes = ["Cut to two goals and two team milestones."]

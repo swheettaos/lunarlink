@@ -12,6 +12,8 @@ namespace LunarLink
             Api.Get("/production", "Every production machine: cycles, progress, power, status, stored dust/sand/stone per slot", r => Production(Api.World));
             Api.Get("/catchers", "Every capsule catcher: kg stored, full, and whether its outlet works", r => Catchers(Api.World));
             Api.Get("/power", "The power grids: panels, machines, poles, stations, supply, demand, use, satisfaction, battery charge; and the panel types", r => Power(Api.World));
+            Api.Get("/power/nodes", "?grid= : every power node (pole, panel, station or powered machine) by grid, with the nodes each is cabled to, and each grid's meter", r => PowerNodes(Api.World, r));
+            Api.Get("/power/history", "?grid=&points=60 : a grid's recent power readings, oldest first: generation, consumption, demand, deficit, battery", r => PowerHistory(Api.World, r));
             Api.Get("/base/health",
                 "?x=&y=&z=&r=100 : is a base working - machines the game says are stuck (and why), catchers with a dead " +
                     "outlet, robots docked here not cleaning, and power grids short anywhere; idle machines are only counted",
@@ -104,6 +106,57 @@ namespace LunarLink
                 o.Obj().Num("id", d.id).Num("kg", w.CatcherKilograms(d.id)).Bool("full", w.CatcherStoreFull(d.id, w.CatcherKilograms(d.id))).Bool("outfeed", w.CatcherHasOutfeed(d.id)).End();
             }
             return o.ToString();
+        }
+
+        static void Electricity(JsonOut o, string name, MoonElectricity e) =>
+            o.Obj(name).Num("seconds", e.Seconds).Num("generationKw", e.GenerationKw).Num("consumptionKw", e.ConsumptionKw).Num("demandKw", e.DemandKw)
+             .Num("deficitKw", e.DeficitKw).Num("peakKw", e.PeakKw).Num("chargingKw", e.ChargingKw).Num("dischargingKw", e.DischargingKw)
+             .Num("storedKwh", e.StoredKwh).Num("capacityKwh", e.CapacityKwh).Num("outageSeconds", e.OutageSeconds).End();
+
+        // the game's power network since 1.1.2: nodes in components (a grid each, its index), cabled to each other (links)
+        static System.Collections.Generic.List<MoonWorld.PowerComponent> Grids(MoonWorld w)
+        {
+            var grids = new System.Collections.Generic.List<MoonWorld.PowerComponent>();
+            foreach (var n in w.PowerNodesInOrder()) if (n?.group != null && !grids.Contains(n.group)) grids.Add(n.group);
+            return grids;
+        }
+
+        static string PowerNodes(MoonWorld w, Req req)
+        {
+            int only = Api.Qi(req, "grid", -1);
+            var o = new JsonOut().Arr();
+            foreach (var g in Grids(w))
+            {
+                if (only >= 0 && g.index != only) continue;
+                o.Obj().Num("grid", g.index).Num("anchor", g.anchorId).Num("nodes", g.members?.Count ?? 0);
+                if (g.meter != null) { Electricity(o, "now", g.meter.current); Electricity(o, "total", g.meter.sum); }
+                o.Arr("members");
+                if (g.members != null) foreach (var n in g.members)
+                {
+                    if (n == null) continue;
+                    o.Obj().Num("id", n.record?.id ?? -1).Num("kind", n.record?.kind ?? -1).Vec("pos", n.position)
+                     .Str("role", n.pole ? "pole" : n.panel ? "panel" : n.station ? "station" : "machine").Num("radius", n.radius).Arr("links");
+                    if (n.links != null) foreach (var l in n.links) if (l?.record != null) o.Num(l.record.id);
+                    o.End().End();
+                }
+                o.End().End();
+            }
+            return o.ToString();
+        }
+
+        static string PowerHistory(MoonWorld w, Req req)
+        {
+            int grid = Api.Qi(req, "grid", -1), points = System.Math.Clamp(Api.Qi(req, "points", 60), 1, 1000);
+            var g = Grids(w).Find(x => x.index == grid);
+            if (g == null) return Api.Result(false, "grid= must be a grid (GET /power/nodes lists them)");
+            var m = g.meter; if (m == null) return Api.Result(false, "this grid has no meter yet");
+            var o = new JsonOut().Obj().Num("grid", grid).Num("stepSeconds", m.width).Num("count", m.count);
+            Electricity(o, "now", m.current);
+            o.Arr("points");
+            int n = System.Math.Min(points, m.count);
+            for (int i = n - 1; i >= 0; i--)
+                try { var e = m.At(i); Electricity(o, null, e); } catch (System.Exception caught) { Quiet.Note(caught); break; }
+            return o.End().ToString();
         }
 
         static string Power(MoonWorld w)
